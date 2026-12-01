@@ -42,11 +42,18 @@ pub fn main(init: std.process.Init) !void {
         num_list.items[1][0],
         num_list.items[2][0]
     });
-    const result =
+    const result1 =
         num_list.items[0][0] *
         num_list.items[1][0] *
         num_list.items[2][0];
-    std.debug.print("Part 1: {}\n", .{result});
+    std.debug.print("Part 1: {}\n", .{result1});
+
+    const len = num_list.items.len;
+    const result2 =
+        num_list.items[len - 1][0] *
+        num_list.items[len - 2][0] *
+        num_list.items[len - 3][0];
+    std.debug.print("Part 2: {}\n", .{result2});
 }
 
 pub fn greater_tuple(_: void, a: [2]u32, b: [2]u32) bool {
