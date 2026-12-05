@@ -17,7 +17,7 @@ const Button = union(ButtonTag) {
     bksp: void,
 };
 
-const NumSet = std.StaticBitSet(10_000);
+const NumSet = std.AutoHashMap(ButtonInt, void);
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -70,28 +70,39 @@ pub fn main(init: std.process.Init) !void {
 
     std.debug.print("\n", .{});
 
-    const num_set = try nums_with_buttons(3, buttons.items);
+    const num_set = try nums_with_buttons(3, buttons.items, allocator);
     var num_sum: ButtonInt = 0;
-    var it = num_set.iterator(.{});
+    var it = num_set.keyIterator();
     while (it.next()) |n| {
-        std.debug.print("{}\n", .{n});
-        num_sum += n;
+        std.debug.print("{}\n", .{n.*});
+        num_sum += n.*;
     }
     std.debug.print("Part 1: {}\n", .{ num_sum });
+
+    const num_set2 = try nums_with_buttons(16, buttons.items, allocator);
+    var num_sum2: ButtonInt = 0;
+    var it2 = num_set2.keyIterator();
+    while (it2.next()) |n| {
+        //std.debug.print("{}\n", .{n.*});
+        num_sum2 += n.*;
+    }
+    std.debug.print("Part 2: {}\n", .{ num_sum2 });
 }
 
-fn nums_with_buttons(num_buttons: usize, buttons: []const Button) !NumSet {
+fn nums_with_buttons(num_buttons: usize, buttons: []const Button, allocator: std.mem.Allocator) !NumSet {
     if (num_buttons == 0) {
-        var num_set = NumSet.empty;
-        num_set.set(0);
+        var num_set = NumSet.init(allocator);
+        try num_set.put(0, {});
         return num_set;
     }
 
-    const smaller_set = try nums_with_buttons(num_buttons - 1, buttons);
-    var num_set = smaller_set;
+    const smaller_set = try nums_with_buttons(num_buttons - 1, buttons, allocator);
+    var num_set = try smaller_set.clone();
 
-    var it = smaller_set.iterator(.{});
-    while (it.next()) |n| {
+    var it = smaller_set.keyIterator();
+    while (it.next()) |np| {
+        const n: usize = np.*;
+        //std.debug.print("{}\n", .{n});
         for (buttons) |b| {
             const new_n = switch (b) {
                 .num => |m| n*10 + m,
@@ -106,7 +117,10 @@ fn nums_with_buttons(num_buttons: usize, buttons: []const Button) !NumSet {
                 .bksp => n / 10,
             };
 
-            num_set.set(new_n);
+            if (new_n < 10_000) {
+                //std.debug.print("inserting {}\n", .{new_n});
+                try num_set.put(new_n, {});
+            }
         }
     }
     return num_set;
