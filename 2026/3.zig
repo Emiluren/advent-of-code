@@ -19,6 +19,8 @@ pub fn main(init: std.process.Init) !void {
     var width: usize = undefined;
 
     var map = std.ArrayList(bool).empty;
+    defer map.deinit(allocator);
+
     while (try reader.takeDelimiter('\n')) |line| {
         height += 1;
         width = 0;

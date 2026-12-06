@@ -16,6 +16,8 @@ pub fn main(init: std.process.Init) !void {
     const allocator = arena.allocator();
 
     var nums = std.hash_map.AutoHashMap(u16, u16).init(allocator);
+    defer nums.deinit();
+
     while (try reader.takeDelimiter('\n')) |line| {
         const n = try std.fmt.parseInt(u16, line, 10);
         if (nums.getEntry(n)) |entry| {
@@ -26,6 +28,7 @@ pub fn main(init: std.process.Init) !void {
     }
 
     var num_list = std.ArrayList([2]u32).empty;
+    defer num_list.deinit(allocator);
 
     var it = nums.iterator();
     while (it.next()) |kv| {

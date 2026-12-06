@@ -17,7 +17,7 @@ const Button = union(ButtonTag) {
     bksp: void,
 };
 
-const NumSet = std.AutoHashMap(ButtonInt, void);
+const NumSet = std.StaticBitSet(10_000);
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;
@@ -34,6 +34,8 @@ pub fn main(init: std.process.Init) !void {
     const allocator = arena.allocator();
 
     var buttons = std.ArrayList(Button).empty;
+    defer buttons.deinit(allocator);
+
     while (try reader.takeDelimiter('\n')) |line| {
         var it = std.mem.tokenizeAny(u8, line, "[] ");
         while (it.next()) |button_str| {
@@ -70,39 +72,40 @@ pub fn main(init: std.process.Init) !void {
 
     std.debug.print("\n", .{});
 
-    const num_set = try nums_with_buttons(3, buttons.items, allocator);
-    var num_sum: ButtonInt = 0;
-    var it = num_set.keyIterator();
-    while (it.next()) |n| {
-        std.debug.print("{}\n", .{n.*});
-        num_sum += n.*;
+    {
+        const num_set = try nums_with_buttons(3, buttons.items);
+        var num_sum: ButtonInt = 0;
+        var it = num_set.iterator(.{});
+        while (it.next()) |n| {
+            std.debug.print("{}\n", .{n});
+            num_sum += n;
+        }
+        std.debug.print("Part 1: {}\n", .{ num_sum });
     }
-    std.debug.print("Part 1: {}\n", .{ num_sum });
 
-    const num_set2 = try nums_with_buttons(16, buttons.items, allocator);
-    var num_sum2: ButtonInt = 0;
-    var it2 = num_set2.keyIterator();
-    while (it2.next()) |n| {
-        //std.debug.print("{}\n", .{n.*});
-        num_sum2 += n.*;
+    {
+        const num_set = try nums_with_buttons(16, buttons.items);
+        var num_sum: ButtonInt = 0;
+        var it = num_set.iterator(.{});
+        while (it.next()) |n| {
+            num_sum += n;
+        }
+        std.debug.print("Part 2: {}\n", .{ num_sum });
     }
-    std.debug.print("Part 2: {}\n", .{ num_sum2 });
 }
 
-fn nums_with_buttons(num_buttons: usize, buttons: []const Button, allocator: std.mem.Allocator) !NumSet {
+fn nums_with_buttons(num_buttons: usize, buttons: []const Button) !NumSet {
     if (num_buttons == 0) {
-        var num_set = NumSet.init(allocator);
-        try num_set.put(0, {});
+        var num_set = NumSet.empty;
+        num_set.set(0);
         return num_set;
     }
 
-    const smaller_set = try nums_with_buttons(num_buttons - 1, buttons, allocator);
-    var num_set = try smaller_set.clone();
+    const smaller_set = try nums_with_buttons(num_buttons - 1, buttons);
+    var num_set = smaller_set;
 
-    var it = smaller_set.keyIterator();
-    while (it.next()) |np| {
-        const n: usize = np.*;
-        //std.debug.print("{}\n", .{n});
+    var it = smaller_set.iterator(.{});
+    while (it.next()) |n| {
         for (buttons) |b| {
             const new_n = switch (b) {
                 .num => |m| n*10 + m,
@@ -118,8 +121,7 @@ fn nums_with_buttons(num_buttons: usize, buttons: []const Button, allocator: std
             };
 
             if (new_n < 10_000) {
-                //std.debug.print("inserting {}\n", .{new_n});
-                try num_set.put(new_n, {});
+                num_set.set(new_n);
             }
         }
     }
